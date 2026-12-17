@@ -17,7 +17,7 @@ Use local project files as source of truth before changing commands or config.
   `pkg.generated.mbti` when checking the preferred backend.
 - `moon build`: build the current package or module.
 - `moon run <package-or-file>`: run a main package or file.
-- `moonx script.mbtx`: run a script. Put imports between `----` lines at the top.
+- `moonx script.mbtx`: run a script. Put imports in frontmatter between `---` lines at the top of the file.
 - `moon test`: run tests.
 - `moon fmt`: format source; use intentionally scoped formatting in existing
   projects.
