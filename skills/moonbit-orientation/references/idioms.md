@@ -5,6 +5,8 @@ practical and verify project-local conventions before changing code.
 
 ## General style
 
+- Use `Int32` and `UInt32` for explicit 32-bit widths. Put `#derive(Debug, Eq)`
+  above the type when those traits are needed. Use `debug_inspect` for snapshots.
 - Prefer clear data modeling with structs, enums, and pattern matching.
 - Use methods for behavior naturally attached to a type.
 - Use traits for shared operations and ad-hoc polymorphism, not as class

@@ -16,7 +16,7 @@ Use this file before fixing compiler, package, test, or backend failures.
 - If the diagnostic includes `E####`, consult the exact error-code docs when
   available.
 - Use `moon check --explain` when available, or the dedicated command
-  `moon explain --diagnostic <code|mnemonic>` (verified 0.1.20261023) for a
+  `moon explain --diagnostic <code|mnemonic>` for a
   standalone explanation with an erroneous example.
 - Use the online error index at
   <https://docs.moonbitlang.com/en/latest/language/error_codes/index.html>.
