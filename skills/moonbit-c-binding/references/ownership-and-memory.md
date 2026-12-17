@@ -7,12 +7,10 @@ patterns, see SKILL.md Phase 2.
 ## `#owned(param)` Semantics
 
 The `#owned` annotation explicitly declares that ownership of the parameter
-transfers to C. C must call `moonbit_decref()` when done. Leaving parameters
-without an ownership annotation is deprecated — new code should use
-`#owned(param)` explicitly.
+transfers to C. C must call `moonbit_decref()` when done.
 
-**Primitives** (`Int`, `UInt`, `Bool`, `Double`, `Int64`, `UInt64`, `Byte`,
-`Float`): passed by value. No ownership concerns — no annotation needed.
+**Primitives** (`Int32`, `UInt32`, `Bool`, `Double`, `Int64`, `UInt64`, `Byte`,
+`Float`) are passed by value and need no ownership annotation.
 
 **GC-managed objects** (`Bytes`, `String`, `FixedArray[T]`, external objects,
 struct wrappers): use `#owned` to transfer ownership to C. C must call
@@ -38,7 +36,7 @@ What refcount operations are required for each action on a parameter:
 | Return | `moonbit_incref` |
 | End of scope | nothing |
 
-**`#owned` parameters (default if no annotation):**
+**`#owned` parameters:**
 
 | Operation | Required action |
 |---|---|
@@ -56,6 +54,12 @@ Practical rules for `#owned`:
 - Every early-return path must still decref all owned parameters.
 
 Example:
+
+```mbt nocheck
+///|
+#owned(handle, data)
+extern "c" fn moonbit_process(handle : Handle, data : Bytes) -> Int32 = "moonbit_process"
+```
 
 ```c
 MOONBIT_FFI_EXPORT
@@ -78,16 +82,16 @@ the cell — it only writes into it.
 ///|
 #borrow(major, minor, patch)
 extern "C" fn __llvm_get_version(
-  major : Ref[UInt],
-  minor : Ref[UInt],
-  patch : Ref[UInt],
+  major : Ref[UInt32],
+  minor : Ref[UInt32],
+  patch : Ref[UInt32],
 ) = "LLVMGetVersion"
 
 ///|
-pub fn llvm_get_version() -> (UInt, UInt, UInt) {
-  let major = Ref::new(0U)
-  let minor = Ref::new(0U)
-  let patch = Ref::new(0U)
+pub fn llvm_get_version() -> (UInt32, UInt32, UInt32) {
+  let major = Ref(0U)
+  let minor = Ref(0U)
+  let patch = Ref(0U)
   __llvm_get_version(major, minor, patch)
   (major.val, minor.val, patch.val)
 }
