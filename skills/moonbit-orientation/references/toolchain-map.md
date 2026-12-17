@@ -13,9 +13,11 @@ Use local project files as source of truth before changing commands or config.
 ## Common `moon` commands
 
 - `moon new <path>`: create a new module.
-- `moon check`: typecheck and validate quickly without building object files.
+- `moon check`: type-check without building object files. RC2 also refreshes
+  `pkg.generated.mbti` when checking the preferred backend.
 - `moon build`: build the current package or module.
 - `moon run <package-or-file>`: run a main package or file.
+- `moonx script.mbtx`: run a script. Put imports in frontmatter between `---` lines at the top of the file.
 - `moon test`: run tests.
 - `moon fmt`: format source; use intentionally scoped formatting in existing
   projects.

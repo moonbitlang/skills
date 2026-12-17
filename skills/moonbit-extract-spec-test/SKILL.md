@@ -5,7 +5,7 @@ description: Extract formal spec and comprehensive test suites from existing Moo
 
 # MoonBit Extract Spec & Test
 
-> Validated 2026-10-27 against moon 0.1.20261023 / moonc v0.10.17+d971670cd by compiling and running a full spec + implementation + black-box/white-box test project. Key toolchain facts baked in below: `try?` removed, `derive(Show)` deprecated, `raise`-style signatures preferred over `Result[T, Error]`, and `@pkg.`-prefix requirements in black-box tests.
+> Checked the spec and black-box examples with `moon 0.1.20261207` / `moonc v1.0.0-rc2`. Key toolchain facts: `try?` removed, `#derive(Show)` deprecated, `raise`-style signatures preferred over `Result[T, Error]`, and `@pkg.`-prefix requirements in black-box tests.
 
 ## Overview
 
@@ -42,7 +42,7 @@ Reverse-engineer a formal API contract (`<pkg>_spec.mbt`) and comprehensive test
 
 - Use the `declare` keyword for all public functions/types
 - Preserve exact type signatures from implementation
-- Include error types with `derive(Debug, Eq, ToJson)` for testability — `derive(Show)` is deprecated (warning `deprecated_syntax`); use `Debug` + `debug_inspect()` for diagnostic output
+- Include error types with `#derive(Debug, Eq, ToJson)` for testability — `#derive(Show)` is deprecated (warning `deprecated_syntax`); use `Debug` + `debug_inspect()` for diagnostic output
 - Prefer `T raise E` signatures for failable APIs; the toolchain warns `result_error_return` for `Result[T, E]` where `E` is an error type — keep `Result` only when success/failure must flow as ordinary data
 - Add documentation comments from original code
 - Declarations with `declare` do not have a body
@@ -54,10 +54,11 @@ Reverse-engineer a formal API contract (`<pkg>_spec.mbt`) and comprehensive test
 ```mbt
 ///|
 /// Error type for parsing operations
+#derive(Debug, Eq, ToJson)
 pub(all) suberror ParseError {
   InvalidFormat(String)
   UnexpectedEof
-} derive(Debug, Eq, ToJson)
+}
 
 ///|
 /// Main data type
@@ -133,7 +134,7 @@ Note: in black-box test files (`*_test.mbt`) every referenced symbol — includi
 moon check
 ```
 
-Verified semantics of the spec-only state (moon 0.1.20261023 / moonc v0.10.17): unimplemented `declare`s emit the `declaration_unimplemented` **warning** (spec-only check still exits 0), but **using** an unimplemented declaration anywhere (including tests) is a hard error (exit 1). Implement the declarations in a separate file until the warnings disappear.
+On MoonBit 1.0 RC2, `moon check` can type-check tests that call unimplemented `declare` items. Each missing implementation produces warning `E0068` (`declaration_unimplemented`). Executing a call to a stub fails at runtime. Implement the declarations in a separate file before running those tests.
 
 **Run the tests:**
 
@@ -181,9 +182,10 @@ moon test -u       # Update snapshot tests
 ```mbt
 pub type Config
 
+#derive(Debug, Eq)
 pub(all) suberror ConfigError {
   BadLine(String)
-} derive(Debug, Eq)
+}
 
 pub fn Config::parse(text : String) -> Config raise ConfigError {
   // implementation
@@ -215,7 +217,7 @@ Black-box tests import the package under test and use the `@pkg.` alias for ever
 ///|
 test "parse valid config" {
   let cfg = @config.Config::parse("key=value")
-  inspect(cfg.get_value("key"), content="Some(value)")
+  debug_inspect(cfg.get_value("key"), content="Some(\"value\")")
 }
 
 ///|
@@ -228,7 +230,7 @@ test "parse invalid config returns error" {
 }
 ```
 
-(`inspect` renders `Option[String]` as `Some(value)` — String payloads are unquoted in current `inspect` output; prefer `debug_inspect` on types that `derive(Debug)` when exact quoting matters.)
+`debug_inspect` quotes the string payload in `Some("value")`. Using `inspect` on `Option` relies on a deprecated `Show` implementation (E0020).
 
 ## Tips
 
