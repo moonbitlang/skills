@@ -84,7 +84,7 @@ Common examples:
   not unchecked exceptions.
 - Null: do not assume nullable references; model absence explicitly.
 - JSON or package APIs: first try `moon ide doc '*json*'`, then mooncakes.
-- Async: check the installed `moonbitlang/core/async` packages and verify against
+- Async: exists but is experimental; verify against
   <https://docs.moonbitlang.com/en/latest/language/async-experimental.html>.
 
 ## Compiler error code

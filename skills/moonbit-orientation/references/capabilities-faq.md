@@ -156,8 +156,9 @@ Common direct answers:
 ## Experimental or moving areas
 
 - RC2 infers async and error effects for `fn main`. Use `async fn` for async helpers
-  and `async test` for tests. Import the required `moonbitlang/core/async` packages.
-  Check <https://docs.moonbitlang.com/en/latest/language/async-experimental.html>.
+  and `async test` for async tests. Check the API and stability of each
+  `moonbitlang/core/async` package on the installed toolchain.
+  See <https://docs.moonbitlang.com/en/latest/language/async-experimental.html>.
 - Verification and some advanced tooling are specialized. Prefer official docs
   (<https://docs.moonbitlang.com/en/latest/language/verification.html>) and
   local validation over memory.
@@ -168,12 +169,15 @@ Common direct answers:
   official docs or local examples before answering.
 - For regex, use `=~` when a single boolean check is enough, and the current
   `lexmatch` (regex-case expression) when several regex cases return different
-  results. Use `lexscan` for streaming input. The legacy string-piece patterns
-  and `lexmatch?` have been removed.
-  See <https://docs.moonbitlang.com/en/latest/language/fundamentals.html#lexmatch>.
-- Use `re"..."` for text and `reb"..."` for bytes. In `=~` and `lexmatch`,
-  `before` and `after` bind `StringView` for text or `BytesView` for bytes.
-  Use `as` for MoonBit bindings. Named capture groups are regex metadata.
-- RC2 supports word boundaries (`\b`) and non-boundaries (`\B`) in text matches
-  such as `"ab" =~ re"^a\Bb"`.
+  results; `lexscan` is the streaming form over `@lexbuf` scanners. Only the
+  legacy string-piece `lexmatch` patterns and the `lexmatch?` boolean form were
+  removed. The `lexmatch` keyword itself is current. See the legacy syntax notes in
+  <https://docs.moonbitlang.com/en/latest/language/fundamentals.html#lexmatch>.
+- Use `re"..."` for text and `reb"..."` for bytes. Named regex capture groups such as
+  `(?<id>...)` are capture metadata, not MoonBit binders; use `as` in `=~` to
+  bind matched text.
+- In `=~` and `lexmatch`, `before` and `after` bind the unmatched prefix and suffix
+  as `StringView` for text or `BytesView` for bytes.
+- RC2 supports `\b` and `\B` in text matches with `=~`. For example, both
+  `"ab" =~ re"^\bab\b"` and `"ab" =~ re"^a\Bb"` are true.
 - To match a literal `{`, use `[{]` rather than `\{`.

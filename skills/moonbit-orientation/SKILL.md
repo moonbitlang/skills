@@ -5,7 +5,7 @@ description: Use this skill when the user needs help solving MoonBit language, c
 
 # MoonBit Orientation
 
-> Target MoonBit 1.0 RC2. Check `moon version --all` before applying version-specific migration guidance.
+> Verified on `moon 0.1.20261207` / `moonc v1.0.0-rc2`. RC2 rejects legacy JSON manifests, excludes LLVM from `--target all`, and supports both `moon check --explain` and `moon explain --diagnostic`.
 
 Use this skill to solve MoonBit developer questions by identifying the missing
 context first. This is an orientation skill, not a bundled copy of all MoonBit
@@ -73,15 +73,20 @@ out.
   technology name. Check mooncakes or `moon add <candidate>` in a disposable or
   user project before naming a dependency as available.
 - `llvm` is nightly-only. Stable backend guidance should use `wasm`, `wasm-gc`,
-  `js`, or `native`. Check the installed toolchain before assuming LLVM support.
+  `js`, or `native`; `--target all` excludes `llvm`. RC2 warns that LLVM is
+  experimental and only supported on nightly. If a build reports a missing
+  `prelude.mi` for `llvm`, check the toolchain channel and installed core.
 - Do not answer exact API names by translating from Rust, Go, JavaScript, or
   OCaml names. Discover the MoonBit API first.
 - Do not send users to "the docs" without a concrete URL or command.
 - Local `moon.mod` and `moon.pkg` beat generic advice for package
   names, imports, targets, and dependencies. Legacy `moon.mod.json`/`moon.pkg.json`
-  require migration. Run `moon fmt` and review the generated manifests.
-- For `E####` diagnostics, use `moon check --explain` for inline explanations
-  or `moon explain --diagnostic <code|mnemonic>` for a specific diagnostic.
+  are no longer accepted by current toolchains (verified on RC2: hard error
+  "... is no longer supported. Run `moon fmt` to migrate") — treat that error as a
+  migration gate, not an environment fault.
+- For `E####` diagnostics, use `moon check --explain` (renders explanations inline),
+  the dedicated `moon explain --diagnostic <code|mnemonic>` command, or the exact
+  online error page pattern before inventing a cause.
 
 ## Verification contract
 

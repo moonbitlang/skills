@@ -5,7 +5,7 @@ description: Extract formal spec and comprehensive test suites from existing Moo
 
 # MoonBit Extract Spec & Test
 
-> MoonBit 1.0 RC2 uses `#derive(...)` before a type declaration. Preserve the existing API when extracting a contract.
+> Checked the spec and black-box examples with `moon 0.1.20261207` / `moonc v1.0.0-rc2`. Key toolchain facts: `try?` removed, `#derive(Show)` deprecated, `raise`-style signatures preferred over `Result[T, Error]`, and `@pkg.`-prefix requirements in black-box tests.
 
 ## Overview
 
@@ -40,9 +40,9 @@ Reverse-engineer a formal API contract (`<pkg>_spec.mbt`) and comprehensive test
 
 **Create formal API contract:**
 
-- Use `declare` for signatures and opaque types whose implementations stay in the package. Keep each concrete type or error definition in one file only.
+- Use the `declare` keyword for all public functions/types
 - Preserve exact type signatures from implementation
-- Preserve existing trait implementations. Use `debug_inspect` for types implementing `Debug`.
+- Include error types with `#derive(Debug, Eq, ToJson)` for testability — `#derive(Show)` is deprecated (warning `deprecated_syntax`); use `Debug` + `debug_inspect()` for diagnostic output
 - Prefer `T raise E` signatures for failable APIs; the toolchain warns `result_error_return` for `Result[T, E]` where `E` is an error type — keep `Result` only when success/failure must flow as ordinary data
 - Add documentation comments from original code
 - Declarations with `declare` do not have a body
@@ -62,7 +62,7 @@ pub(all) suberror ParseError {
 
 ///|
 /// Main data type
-declare pub type Toml
+declare pub(all) type Toml
 
 ///|
 /// Convert to test JSON format
@@ -134,7 +134,7 @@ Note: in black-box test files (`*_test.mbt`) every referenced symbol — includi
 moon check
 ```
 
-On RC2, `moon check` can type-check tests against unresolved `declare` items. Expect `E0068` (`declaration_unimplemented`) until each has an implementation. Calls to these stubs fail at runtime. Once implemented, check with `--deny-warn` and run the tests.
+On MoonBit 1.0 RC2, `moon check` can type-check tests that call unimplemented `declare` items. Each missing implementation produces warning `E0068` (`declaration_unimplemented`). Executing a call to a stub fails at runtime. Implement the declarations in a separate file before running those tests.
 
 **Run the tests:**
 
@@ -153,9 +153,9 @@ moon test -u       # Update snapshot tests
 
 ### Spec File Rules
 
-1. **Declaration-only stubs**: Use `declare` without a body for signatures.
+1. **Declaration-only stubs**: All public API uses `declare` keyword (no body needed)
 2. **Exact signatures**: Match the implementation's type signatures precisely
-3. **Error handling**: Keep error constructors and visibility consistent with the implementation.
+3. **Error handling**: Include all error types with proper derives
 4. **Documentation**: Preserve or add doc comments for clarity
 5. **Test helpers**: Include conversion functions like `to_test_json()` for inspection
 
@@ -180,7 +180,7 @@ moon test -u       # Update snapshot tests
 ### From Implementation
 
 ```mbt
-pub struct Config(String)
+pub type Config
 
 #derive(Debug, Eq)
 pub(all) suberror ConfigError {
@@ -188,24 +188,15 @@ pub(all) suberror ConfigError {
 }
 
 pub fn Config::parse(text : String) -> Config raise ConfigError {
-  if !text.contains("=") {
-    raise BadLine(text)
-  }
-  Config(text)
+  // implementation
 }
 
 pub fn Config::get_value(self : Config, key : String) -> String? {
-  if self.0.has_prefix(key + "=") {
-    Some(self.0[key.length() + 1:].to_owned())
-  } else {
-    None
-  }
+  // implementation
 }
 ```
 
 ### To Spec
-
-Keep `ConfigError` in the implementation and add these declarations in `config_spec.mbt`.
 
 ```mbt
 ///|
@@ -226,20 +217,20 @@ Black-box tests import the package under test and use the `@pkg.` alias for ever
 ///|
 test "parse valid config" {
   let cfg = @config.Config::parse("key=value")
-  assert_eq(cfg.get_value("key"), Some("value"))
+  debug_inspect(cfg.get_value("key"), content="Some(\"value\")")
 }
 
 ///|
 test "parse invalid config returns error" {
   try @config.Config::parse("invalid") catch {
-    @config.ConfigError::BadLine(line) => assert_eq(line, "invalid")
+    @config.ConfigError::BadLine(line) => inspect(line, content="invalid")
   } noraise {
     _ => fail("Should have failed to parse")
   }
 }
 ```
 
-Use `assert_eq` for structural comparisons and `debug_inspect` for snapshots of values implementing `Debug`.
+`debug_inspect` quotes the string payload in `Some("value")`. Using `inspect` on `Option` relies on a deprecated `Show` implementation (E0020).
 
 ## Tips
 
@@ -251,7 +242,7 @@ Use `assert_eq` for structural comparisons and `debug_inspect` for snapshots of 
 
 ## Common Patterns
 
-> **`try?` has been removed from the language**. Use the patterns below instead.
+> **`try?` has been removed from the language** (parse error on moonc v0.10.17 with an explicit replacement hint). Use the patterns below instead.
 
 ### Testing expected success — call raising functions directly
 
@@ -277,7 +268,7 @@ The `catch` must be exhaustive over the raised error type (else `partial_match`)
 ### Result-as-data — when the API genuinely returns `Result`
 
 ```mbt
-let result = function_returning_result(...)
+let result = try Ok(function_call(...)) catch { e => Err(e) }
 match result {
   Ok(value) => inspect(value, content="...")
   Err(e) => fail("Unexpected error: \{Repr(e)}")
